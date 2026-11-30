@@ -9,25 +9,27 @@ import (
 	"testing"
 )
 
+var contentRangeCases = []struct {
+	in                string
+	start, end, total int64
+	ok                bool
+}{
+	{"bytes 10-19/20", 10, 19, 20, true},
+	{"bytes 0-0/1", 0, 0, 1, true},
+	{"bytes 10-19/*", 10, 19, 0, true},
+	{"bytes 10-5/20", 0, 0, 0, false},
+	{"bytes 10-19/15", 0, 0, 0, false},
+	{"bytes 10-19/19", 0, 0, 0, false},
+	{"bytes -1-5/20", 0, 0, 0, false},
+	{"bytes */20", 0, 0, 0, false},
+	{"bytes 10/20", 0, 0, 0, false},
+	{"bytes 10-19", 0, 0, 0, false},
+	{"", 0, 0, 0, false},
+}
+
 func TestParseContentRange(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct {
-		in                string
-		start, end, total int64
-		ok                bool
-	}{
-		{"bytes 10-19/20", 10, 19, 20, true},
-		{"bytes 0-0/1", 0, 0, 1, true},
-		{"bytes 10-19/*", 10, 19, 0, true},
-		{"bytes 10-5/20", 0, 0, 0, false},
-		{"bytes 10-19/15", 0, 0, 0, false},
-		{"bytes 10-19/19", 0, 0, 0, false},
-		{"bytes -1-5/20", 0, 0, 0, false},
-		{"bytes */20", 0, 0, 0, false},
-		{"bytes 10/20", 0, 0, 0, false},
-		{"bytes 10-19", 0, 0, 0, false},
-		{"", 0, 0, 0, false},
-	} {
+	for _, c := range contentRangeCases {
 		start, end, total, ok := parseContentRange(c.in)
 		if ok != c.ok || start != c.start || end != c.end || total != c.total {
 			t.Errorf("%q: got %d-%d/%d %v", c.in, start, end, total, ok)
@@ -36,8 +38,11 @@ func TestParseContentRange(t *testing.T) {
 }
 
 func FuzzContentRange(f *testing.F) {
-	for _, s := range []string{"bytes 10-19/20", "bytes 10-19/*", "bytes 10-5/20", "bytes 10-19/15", "", "bytes -1-2/3", "bytes 9223372036854775807-9223372036854775807/*"} {
+	for _, s := range []string{"bytes -1-2/3", "bytes 9223372036854775807-9223372036854775807/*"} {
 		f.Add(s)
+	}
+	for _, c := range contentRangeCases {
+		f.Add(c.in)
 	}
 	f.Fuzz(func(t *testing.T, h string) {
 		start, end, total, ok := parseContentRange(h)

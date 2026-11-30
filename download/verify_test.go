@@ -20,6 +20,10 @@ func writeVerifyFile(t *testing.T) string {
 	return p
 }
 
+const matchMD5 = "md5:900150983cd24fb0d6963f7d28e17f72"
+
+var badDigests = []string{"blake3:00", "sha-256:00", "00"}
+
 func TestVerifyDigest(t *testing.T) {
 	t.Parallel()
 	sum := sha256.Sum256([]byte("abc"))
@@ -33,13 +37,13 @@ func TestVerifyDigest(t *testing.T) {
 	if err := verify(p, meta, "sha512:"+hex.EncodeToString(sum512[:])); err != nil {
 		t.Errorf("matching sha512: %v", err)
 	}
-	if err := verify(p, meta, "md5:900150983cd24fb0d6963f7d28e17f72"); err != nil {
+	if err := verify(p, meta, matchMD5); err != nil {
 		t.Errorf("matching md5: %v", err)
 	}
 	if err := verify(p, meta, " SHA256:"+hex.EncodeToString(sum[:])+" "); err != nil {
 		t.Errorf("trimmed matching digest: %v", err)
 	}
-	for _, digest := range []string{"blake3:00", "sha-256:00", "00"} {
+	for _, digest := range badDigests {
 		if err := verify(p, meta, digest); err == nil {
 			t.Errorf("digest %q, which this build cannot check, passed", digest)
 		}
@@ -83,8 +87,10 @@ func FuzzVerifyDigest(f *testing.F) {
 	sum512 := sha512.Sum512([]byte("abc"))
 	matchSHA := "sha256:" + hex.EncodeToString(sum[:])
 	match512 := "sha512:" + hex.EncodeToString(sum512[:])
-	const matchMD5 = "md5:900150983cd24fb0d6963f7d28e17f72"
-	for _, s := range []string{matchSHA, match512, matchMD5, " SHA256:" + hex.EncodeToString(sum[:]) + " ", "", "blake3:00", "sha-256:00", "00", "sha256:00", "sha512:00", "md5:00"} {
+	for _, s := range []string{matchSHA, match512, matchMD5, " SHA256:" + hex.EncodeToString(sum[:]) + " ", "", "sha256:00", "sha512:00", "md5:00"} {
+		f.Add(s)
+	}
+	for _, s := range badDigests {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, digest string) {

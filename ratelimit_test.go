@@ -17,27 +17,29 @@ func parse(t *testing.T, v string) time.Time {
 	return at
 }
 
+const date = "Wed, 21 Oct 2026 07:28:00 GMT"
+
+var retryAfterCases = []struct {
+	in   string
+	ok   bool
+	near time.Duration // Expected distance from now; ignored for dates.
+}{
+	{"120", true, 120 * time.Second},
+	{"31536000", true, 365 * 24 * time.Hour},
+	{"0", false, 0},
+	{"-5", false, 0},
+	{"31536001", false, 0},
+	{"9223372037", false, 0},
+	{"27670116110", false, 0},
+	{"garbage", false, 0},
+	{"", false, 0},
+	{date, true, 0},
+	{time.Now().Add(-time.Hour).UTC().Format(http.TimeFormat), true, 0},
+}
+
 func TestRetryAfter(t *testing.T) {
 	t.Parallel()
-	const date = "Wed, 21 Oct 2026 07:28:00 GMT"
-	past := time.Now().Add(-time.Hour).UTC().Format(http.TimeFormat)
-	for _, c := range []struct {
-		in   string
-		ok   bool
-		near time.Duration // Expected distance from now; ignored for dates.
-	}{
-		{"120", true, 120 * time.Second},
-		{"31536000", true, 365 * 24 * time.Hour},
-		{"0", false, 0},
-		{"-5", false, 0},
-		{"31536001", false, 0},
-		{"9223372037", false, 0},
-		{"27670116110", false, 0},
-		{"garbage", false, 0},
-		{"", false, 0},
-		{date, true, 0},
-		{past, true, 0},
-	} {
+	for _, c := range retryAfterCases {
 		at, ok := httpkit.RetryAfter(c.in)
 		if ok != c.ok {
 			t.Errorf("%q: ok = %v", c.in, ok)
@@ -63,8 +65,11 @@ func TestRetryAfter(t *testing.T) {
 }
 
 func FuzzRetryAfter(f *testing.F) {
-	for _, s := range []string{"120", "0", "-1", "31536001", "9223372037", "Wed, 21 Oct 2026 07:28:00 GMT", "", "1e3", " 5"} {
+	for _, s := range []string{"-1", "1e3", " 5"} {
 		f.Add(s)
+	}
+	for _, c := range retryAfterCases {
+		f.Add(c.in)
 	}
 	f.Fuzz(func(t *testing.T, v string) {
 		before := time.Now()
