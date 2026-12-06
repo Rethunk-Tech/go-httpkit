@@ -11,8 +11,7 @@ through `Options.Check` and `Options.Authorize`, so the module knows no host.
 
 ## Gate
 
-`gate` is the command. Each override in `.gate.toml` is there because a runner
-cannot resolve that check from PATH. `errno_windows.go` and `errno_other.go` hold the
+`gate` is the command. `errno_windows.go` and `errno_other.go` hold the
 WSAECONNREFUSED and WSAETIMEDOUT consts; the `windows-latest` job runs the same tests, which is where a
 rename or remove that Windows refuses shows up.
 
