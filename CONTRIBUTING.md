@@ -18,9 +18,9 @@ enforces, which has no local counterpart.
 
 ## Exports
 
-The module has one consumer. A new export needs a call site there, not a use for it here.
-Tests are in the same package and exercise unexported code directly, so they are not a reason to
-export anything.
+A new export needs a call site in a consumer, not a use for it here.
+The root tests are in the external `httpkit_test` package and use only the exported surface, so they
+are not a reason to export anything.
 
 ## Dependencies
 
