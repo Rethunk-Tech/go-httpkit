@@ -6,6 +6,10 @@ Notable changes to `go-httpkit`. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies updated, including `go-safefs` v0.10.1; CI and lint config refreshed. No API change.
+
 ## [0.3.2] - 2026-11-21
 
 ### Fixed
