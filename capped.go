@@ -15,7 +15,7 @@ func DoCapped(hc *http.Client, req *http.Request, limit int64, check func(*http.
 	if hc == nil {
 		hc = defaultClient()
 	}
-	resp, err := hc.Do(req) //nolint:gosec // G704: the caller built req and owns its destination
+	resp, err := hc.Do(req)
 	if err != nil {
 		return nil, RedactError(err)
 	}
