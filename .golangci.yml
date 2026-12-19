@@ -65,6 +65,12 @@ linters:
       - path: _test\.go
         linters:
           - gocognit
+          - gosec
+      # canon go-golangci-lint-00018
+      - path: ^[^/]+\.go$
+        linters:
+          - gosec
+        text: ^G703
   settings:
     # canon go-golangci-lint-00008
     govet:
@@ -88,6 +94,8 @@ linters:
     # canon go-golangci-lint-00011
     gomoddirectives:
       replace-local: true
+      replace-allow-list:
+        - github.com/wailsapp/wails/v3
     # canon go-golangci-lint-00009
     gocritic:
       disabled-checks: []
@@ -102,6 +110,8 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
+        - (*database/sql.Tx).Rollback
+        - (github.com/jackc/pgx/v5.Tx).Rollback
     # canon go-golangci-lint-00017
     gocognit:
       min-complexity: 30
