@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"crypto/md5" // #nosec G501 -- Content-MD5 is MD5 by RFC 1864.
+	"crypto/md5"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -242,7 +242,7 @@ func TestFileRestartsOnARangeThatIsNotAnInterval(t *testing.T) {
 func TestFileVerifiesChecksums(t *testing.T) {
 	t.Parallel()
 	sha := sha256.Sum256([]byte(resumeBody))
-	sum := md5.Sum([]byte(resumeBody)) // #nosec G401 -- Content-MD5 is MD5 by RFC 1864.
+	sum := md5.Sum([]byte(resumeBody))
 	b64 := base64.StdEncoding.EncodeToString
 	for _, c := range []struct {
 		name    string
@@ -443,7 +443,7 @@ func TestFileDoesNotTreatAShortUnknownTotal206AsComplete(t *testing.T) {
 func TestFileDoesNotApplyAPartialContentMD5ToTheFinishedFile(t *testing.T) {
 	t.Parallel()
 	prefix, tail := resumeBody[:10], resumeBody[10:]
-	sum := md5.Sum([]byte(tail)) // #nosec G401 -- Content-MD5 is MD5 by RFC 1864.
+	sum := md5.Sum([]byte(tail))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("ETag", `"v1"`)
 		w.Header().Set("Content-MD5", base64.StdEncoding.EncodeToString(sum[:]))
@@ -468,7 +468,7 @@ func TestFileIgnoresAContentMD5OfTheGzipCodedBody(t *testing.T) {
 	zw := gzip.NewWriter(&coded)
 	_, _ = io.WriteString(zw, resumeBody)
 	_ = zw.Close()
-	sum := md5.Sum(coded.Bytes()) // #nosec G401 -- Content-MD5 is MD5 by RFC 1864.
+	sum := md5.Sum(coded.Bytes())
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			t.Error("the transport did not ask for gzip, so this test proves nothing")

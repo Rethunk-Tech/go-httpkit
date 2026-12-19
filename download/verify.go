@@ -1,7 +1,7 @@
 package download
 
 import (
-	"crypto/md5" // #nosec G501 -- Content-MD5 is MD5 by RFC 1864; Options.Digest allows md5:hex.
+	"crypto/md5" //nolint:gosec // Content-MD5 is MD5 by RFC 1864; Options.Digest allows md5:hex.
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/base64"
@@ -47,7 +47,7 @@ func verify(dest string, meta sidecar, digest string) error {
 	}
 	defer func() { _ = f.Close() }()
 	sha := sha256.New()
-	sum := md5.New() // #nosec G401 -- Content-MD5 is MD5 by RFC 1864.
+	sum := md5.New() //nolint:gosec // Content-MD5 is MD5 by RFC 1864.
 	if _, err := io.Copy(io.MultiWriter(sha, sum), f); err != nil {
 		return fmt.Errorf("read the download to verify it: %w", err)
 	}
@@ -72,7 +72,7 @@ func verifyDigest(path, digest string) error {
 		return compareHash(path, sha512.New(), want, "sha512")
 	}
 	if want, ok := strings.CutPrefix(digest, "md5:"); ok {
-		return compareHash(path, md5.New(), want, "md5") // #nosec G401 -- Options.Digest allows md5:hex.
+		return compareHash(path, md5.New(), want, "md5") //nolint:gosec // Options.Digest allows md5:hex.
 	}
 	if want, ok := strings.CutPrefix(digest, "sha256:"); ok {
 		return compareHash(path, sha256.New(), want, "sha256")
