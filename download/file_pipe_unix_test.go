@@ -57,7 +57,7 @@ func TestFileDoesNotWriteIntoANamedPipe(t *testing.T) {
 	}
 	// Held open read-write and non-blocking before fetch: anything written lands in the pipe buffer, and the
 	// check reads it without waiting for a writer to come or go.
-	pipe, err := os.OpenFile(dest, os.O_RDWR|syscall.O_NONBLOCK, 0) //nolint:gosec // G304: dest is the FIFO this test created.
+	pipe, err := os.OpenFile(dest, os.O_RDWR|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
