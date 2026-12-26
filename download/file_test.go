@@ -555,6 +555,22 @@ func TestFileRefusesADecoded206(t *testing.T) {
 	}
 }
 
+// With no total and no validator the next request drops the slice, so it must count as a restart.
+func TestFileBoundsAnUnaskedUnknownTotal206WithNoValidator(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Range", "bytes 0-4/*")
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = io.WriteString(w, "abcde")
+	}))
+	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := File(ctx, srv.Client(), srv.URL, newDest(t), Options{Limit: bigLimit}); !errors.Is(err, ErrNoResume) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestFileCancelKeepsThePartial(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())

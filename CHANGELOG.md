@@ -8,6 +8,7 @@ Notable changes to `go-httpkit`. The format follows
 
 ### Fixed
 
+- `download.File` gives up with `ErrNoResume` on a server that keeps answering 206 with an unknown total and no validator, instead of looping until the context ends.
 - `download.File` no longer resumes a body the transport decoded from gzip. It appended coded bytes to the decoded partial and returned nil with a corrupt file; the next call now starts over.
 
 ## [0.3.3] - 2026-12-15

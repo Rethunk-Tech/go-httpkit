@@ -166,6 +166,10 @@ func (x *transfer) accept(resp *http.Response) (retry bool, err error) {
 	if x.validators(resp) {
 		return true, nil
 	}
+	// A slice of an unknown total that no validator vouches for is dropped before the next request.
+	if resp.StatusCode == http.StatusPartialContent && x.meta.ExpectedSize == 0 && x.meta.ifRange() == "" {
+		return true, nil
+	}
 	x.meta.URL = x.url
 	if resp.StatusCode == http.StatusOK && resp.ContentLength > 0 {
 		x.meta.ExpectedSize = resp.ContentLength
