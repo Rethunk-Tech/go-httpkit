@@ -228,6 +228,7 @@ func (x *transfer) status(resp *http.Response) (retry bool, err error) {
 // one the partial was written under.
 func (x *transfer) validators(resp *http.Response) (stale bool) {
 	resumed := x.offset > 0 && resp.StatusCode == http.StatusPartialContent
+	recorded := x.meta.ETag
 	if etag := resp.Header.Get("ETag"); etag != "" {
 		if x.sameURL && x.meta.ETag != "" && x.meta.ETag != etag && resumed {
 			return true
@@ -235,7 +236,7 @@ func (x *transfer) validators(resp *http.Response) (stale bool) {
 		x.meta.ETag = etag
 	}
 	if lm := resp.Header.Get("Last-Modified"); lm != "" {
-		if x.sameURL && x.meta.ETag == "" && x.meta.LastModified != "" && x.meta.LastModified != lm && resumed {
+		if x.sameURL && recorded == "" && x.meta.LastModified != "" && x.meta.LastModified != lm && resumed {
 			return true
 		}
 		x.meta.LastModified = lm

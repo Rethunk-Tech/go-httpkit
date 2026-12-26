@@ -589,6 +589,28 @@ func TestFileStartsOverWhenA416NamesAnotherSize(t *testing.T) {
 	}
 }
 
+// A sidecar holding only Last-Modified is checked by it, even when the 206 brings an ETag for the first time.
+func TestFileStartsOverWhenA206ChangesLastModifiedAndAddsAnETag(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"v2"`)
+		w.Header().Set("Last-Modified", "Tue, 02 Jan 2024 00:00:00 GMT")
+		if r.Header.Get("Range") != "" {
+			w.Header().Set("Content-Range", "bytes 10-19/20")
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = io.WriteString(w, resumeBody[10:])
+			return
+		}
+		_, _ = io.WriteString(w, resumeBody)
+	}))
+	t.Cleanup(srv.Close)
+	dest := newDest(t)
+	seedPartial(t, dest, "STALEPARTI", sidecar{URL: srv.URL, LastModified: "Mon, 01 Jan 2024 00:00:00 GMT", ExpectedSize: 20})
+	if err := fetch(t, srv, dest, Options{}); err != nil || readFile(t, dest) != resumeBody {
+		t.Fatalf("err = %v, dest %q", err, readFile(t, dest))
+	}
+}
+
 func TestFileCancelKeepsThePartial(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
