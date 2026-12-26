@@ -571,6 +571,24 @@ func TestFileBoundsAnUnaskedUnknownTotal206WithNoValidator(t *testing.T) {
 	}
 }
 
+func TestFileStartsOverWhenA416NamesAnotherSize(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") != "" {
+			w.Header().Set("Content-Range", "bytes */20")
+			w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+			return
+		}
+		_, _ = io.WriteString(w, resumeBody)
+	}))
+	t.Cleanup(srv.Close)
+	dest := newDest(t)
+	seedPartial(t, dest, resumeBody[:10], sidecar{URL: srv.URL, ETag: `"v1"`})
+	if err := fetch(t, srv, dest, Options{}); err != nil || readFile(t, dest) != resumeBody {
+		t.Fatalf("err = %v, dest %q", err, readFile(t, dest))
+	}
+}
+
 func TestFileCancelKeepsThePartial(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())

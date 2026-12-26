@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -210,7 +211,10 @@ func (x *transfer) status(resp *http.Response) (retry bool, err error) {
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusGone:
 		return false, ErrLinkExpired
 	case http.StatusRequestedRangeNotSatisfiable:
-		if x.offset > 0 && x.meta.ExpectedSize == 0 {
+		// A 416 may name the size ("bytes */N"), which must then be what is on disk.
+		_, size, named := strings.Cut(resp.Header.Get("Content-Range"), "/")
+		agrees := !named || size == "*" || size == strconv.FormatInt(x.offset, 10)
+		if x.offset > 0 && x.meta.ExpectedSize == 0 && agrees {
 			return false, errRangeComplete
 		}
 		return true, nil
