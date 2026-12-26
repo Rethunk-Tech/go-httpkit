@@ -26,7 +26,8 @@ rename or remove that Windows refuses shows up.
 - `Transport.RoundTrip` clones the request before setting the User-Agent, because a RoundTripper must not modify
   the caller's request. `OnResult` receives the transport's own error, not the `*url.Error` that `http.Client` wraps
   it in, and must not read `resp.Body`.
-- `download.File` writes the sidecar before the first body byte, so a crash mid-body leaves a resumable pair. A
+- `download.File` writes the sidecar before the first body byte, so a crash mid-body leaves a resumable pair (a body
+  the transport decoded from gzip gets none: its length on disk is no offset the server knows). A
   network error, stall or cancel keeps the pair; a size or digest mismatch removes it, because the bytes are wrong
   rather than interrupted.
 - The sidecar's six JSON tags are an on-disk format that earlier writers produced, and `testdata/sidecar.json`
