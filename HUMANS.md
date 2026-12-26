@@ -69,7 +69,7 @@ func main() {
 | `NoFollow` | Returns the redirect answer instead of following it. |
 | `WithRedirect` | Copies the client; runs the client's own policy first, then yours. The original is never modified. |
 | `Transport` | Sets the User-Agent only on a request that has none, on a clone. `OnResult` sees every response and transport error and must not read the body. |
-| `download.File` | `Limit` is required. Resumes with Range and If-Range, starts over on any 200, 416 or mismatched validator, and gives up with `ErrNoResume` after 4 attempts. 401, 403 and 410 are `ErrLinkExpired`; other unexpected statuses are `*httpkit.StatusError`. A cancel, stall or network error keeps the partial; a size or checksum mismatch removes it. |
+| `download.File` | `Limit` is required. Resumes with Range and If-Range, starts over on any 200, 416 or mismatched validator, and gives up with `ErrNoResume` after 4 attempts. 401, 403 and 410 are `ErrLinkExpired`; other unexpected statuses are `*httpkit.StatusError`. A cancel, stall or network error keeps the partial (one the transport decoded from gzip cannot be resumed, so the next call starts over); a size or checksum mismatch removes it. |
 | `download.Options.Idle` | Zero is 30 s, negative disables. A body `Read` blocked this long fails with `ErrIdle`, which matches `context.DeadlineExceeded`. |
 | `download.Limiter` | One bucket shared by every holder; `Rate` is read on every chunk; nil or `<= 0` is unlimited. |
 | `download.Sidecar`, `Partial`, `Remove` | The `.resume.json` file beside a partial, the bytes `File` can resume from, and removal of both. |

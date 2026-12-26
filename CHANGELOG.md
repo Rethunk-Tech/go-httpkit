@@ -6,6 +6,10 @@ Notable changes to `go-httpkit`. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `download.File` no longer resumes a body the transport decoded from gzip. It appended coded bytes to the decoded partial and returned nil with a corrupt file; the next call now starts over.
+
 ## [0.3.3] - 2026-12-15
 
 ### Changed

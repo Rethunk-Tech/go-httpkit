@@ -19,7 +19,8 @@ import (
 )
 
 // File streams url into dest. A partial dest with its sidecar is resumed with Range and If-Range when the server
-// and the recorded validators allow; anything else starts over. Redirects follow httpkit.NoDowngrade. A nil hc
+// and the recorded validators allow; anything else starts over, as does a partial of a body the transport decoded
+// from gzip. Redirects follow httpkit.NoDowngrade. A nil hc
 // means a client with no total timeout, so a healthy slow download is never cut off; Options.Idle (default on) ends a
 // stalled one. A caller that sets Idle negative should pass a client with its own Timeout or cancel ctx.
 //
@@ -191,7 +192,8 @@ func (x *transfer) status(resp *http.Response) (retry bool, err error) {
 		x.meta = sidecar{URL: x.url}
 	case http.StatusPartialContent:
 		start, end, total, ok := parseContentRange(resp.Header.Get("Content-Range"))
-		if !ok || start != x.offset {
+		// A decoded body's Content-Range counts coded bytes, so it places nothing in dest.
+		if !ok || start != x.offset || resp.Uncompressed {
 			return true, nil
 		}
 		if x.meta.ExpectedSize > 0 && total > 0 && total != x.meta.ExpectedSize {
@@ -262,7 +264,14 @@ func (x *transfer) write(ctx, reqCtx context.Context, cancel context.CancelCause
 	} else if !st.Mode().IsRegular() {
 		return fmt.Errorf("open the download: %w", safefs.ErrNotRegular)
 	}
-	saveSidecar(x.dest, x.meta)
+	// A body the transport decoded is at no offset the server knows. With no sidecar, the next call drops it.
+	if resp.Uncompressed {
+		if err := safefs.Remove(Sidecar(x.dest)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("drop the old sidecar: %w", err)
+		}
+	} else {
+		saveSidecar(x.dest, x.meta)
+	}
 
 	var w io.Writer = f
 	if x.opts.Progress != nil {

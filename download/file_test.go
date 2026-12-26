@@ -9,11 +9,13 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -484,6 +486,72 @@ func TestFileIgnoresAContentMD5OfTheGzipCodedBody(t *testing.T) {
 	}
 	if readFile(t, dest) != resumeBody {
 		t.Fatal("dest is not the decoded body")
+	}
+}
+
+// The transport decodes a gzip answer, so what lands on disk is at no offset of the coded bytes a Range asks for.
+func TestFileNeverResumesABodyTheTransportDecoded(t *testing.T) {
+	t.Parallel()
+	var plain bytes.Buffer
+	for i := range 20_000 {
+		fmt.Fprintf(&plain, "%d,", i*7919%1000)
+	}
+	var coded bytes.Buffer
+	zw := gzip.NewWriter(&coded)
+	_, _ = zw.Write(plain.Bytes())
+	_ = zw.Close()
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("ETag", `"v1"`)
+		var off int
+		if _, err := fmt.Sscanf(r.Header.Get("Range"), "bytes=%d-", &off); err == nil {
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", off, coded.Len()-1, coded.Len()))
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = w.Write(coded.Bytes()[off:])
+			return
+		}
+		w.Header().Set("Content-Length", strconv.Itoa(coded.Len()))
+		if n.Add(1) == 1 {
+			_, _ = w.Write(coded.Bytes()[:coded.Len()/8])
+			_ = http.NewResponseController(w).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		_, _ = w.Write(coded.Bytes())
+	}))
+	t.Cleanup(srv.Close)
+	dest := newDest(t)
+	if err := fetch(t, srv, dest, Options{}); err == nil || readFile(t, dest) == "" {
+		t.Fatalf("the dropped call must fail and leave decoded bytes: %v", err)
+	}
+	if err := fetch(t, srv, dest, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, dest); got != plain.String() {
+		t.Fatalf("dest holds %d bytes, not the %d of the object", len(got), plain.Len())
+	}
+}
+
+// Its Content-Range counts coded bytes too, so a decoded 206 nobody asked for is no slice of the file.
+func TestFileRefusesADecoded206(t *testing.T) {
+	t.Parallel()
+	var coded bytes.Buffer
+	zw := gzip.NewWriter(&coded)
+	_, _ = io.WriteString(zw, resumeBody)
+	_ = zw.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("ETag", `"v1"`)
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes 0-%d/*", coded.Len()-1))
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = w.Write(coded.Bytes())
+	}))
+	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	err := File(ctx, srv.Client(), srv.URL, newDest(t), Options{Limit: bigLimit})
+	if !errors.Is(err, ErrNoResume) {
+		t.Fatalf("err = %v", err)
 	}
 }
 
