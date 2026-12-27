@@ -6,6 +6,8 @@ Notable changes to `go-httpkit`. The format follows
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-27
+
 ### Fixed
 
 - `download.File` starts over on a 416 whose `Content-Range: bytes */N` disagrees with the partial, instead of accepting it as complete.
